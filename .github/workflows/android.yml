@@ -3,7 +3,7 @@ name: Build Terra Pixel Android APK
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'style.css', 'game.js', 'assets/**', '.github/workflows/android.yml']
+    paths: ['index.html', 'style.css', 'sprites.js', 'engine.js', 'game.js', '.github/workflows/android.yml']
   workflow_dispatch:
 
 permissions:
@@ -33,19 +33,19 @@ jobs:
         run: |
           rm -rf www
           mkdir -p www
-          cp index.html style.css game.js www/
-          cp -r assets www/assets
+          cp index.html style.css sprites.js engine.js game.js www/
 
-      - name: Create Android project
+      - name: Create Android project (landscape fullscreen)
         run: |
           npx cap init "Terra Pixel" com.terrapixel.game --web-dir=www
-          node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f));c.server={androidScheme:'https',cleartext:true};c.android={backgroundColor:'#12171e'};fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f));c.server={androidScheme:'https',cleartext:true};c.android={backgroundColor:'#0f161e'};fs.writeFileSync(f,JSON.stringify(c,null,2))"
           npx cap add android
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
           npx cap sync android
 
       - name: Version code (must rise so Android treats each build as an update)
         run: |
-          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/;s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/;s/versionName \"1.0\"/versionName \"2.${{ github.run_number }}\"/" android/app/build.gradle
 
       - name: Build release APK
         working-directory: android
@@ -77,9 +77,12 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Terra Pixel APK build ${{ github.run_number }}
+          name: Terra Pixel 2.0 APK build ${{ github.run_number }}
           body: |
             Download **TerraPixel.apk** below to install on your Android phone.
-            - Includes full offline `nb3-pixel-scene-craft` V6.2 assets (~628 KB).
-            - Progress auto-saves to device storage on exit/background and advances while you are away (up to 24h catch-up).
+            - **Full-screen landscape** (`sensorLandscape`)
+            - **Unlimited procedural Earth map** with Oceans, Continents, Countries, Regions, Cities & Villages
+            - **Smooth zoom** from Global Atlas (`0.06×`) to close-up humans & wildlife (`5.5×`)
+            - **Autonomous AI brains** starting from **zero (Stone Age)** through 6 real Earth eras with independent naming & laws
+            - **Persistent auto-save & background progression** (up to 24h catch-up)
           files: TerraPixel.apk
