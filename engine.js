@@ -291,16 +291,44 @@
     });
   }
 
+  // Proper spacing footprints (world px radius) so buildings NEVER overlap!
+  const FOOTPRINT = {
+    campfire: 16, leanto: 20, tent: 21, hut: 23, farm: 25,
+    house: 24, windmill: 24, market: 27, castle: 34, factory: 30,
+    solar: 26, dock: 22, lighthouse: 20,
+  };
+
+  function getFootprint(kind) {
+    return FOOTPRINT[kind] || 22;
+  }
+
+  function canPlaceBuilding(kind, wx, wy, pad = 10) {
+    const r = getFootprint(kind);
+    for (const e of world.entities) {
+      if (e.cat !== "building") continue;
+      const minD = r + getFootprint(e.kind) + pad;
+      if (dist(e.x, e.y, wx, wy) < minD) return false;
+    }
+    return true;
+  }
+
   function spawnBuilding(kind, wx, wy, settlementId = null) {
-    return addEntity({
+    // Clear overlapping spawned flora so buildings sit on clean open earth!
+    const clearR = getFootprint(kind) + 10;
+    world.entities = world.entities.filter(
+      (e) => !(e.cat === "flora" && dist(e.x, e.y, wx, wy) < clearR)
+    );
+    const b = addEntity({
       cat: "building",
       kind,
-      x: wx,
-      y: wy,
+      x: Math.round(wx),
+      y: Math.round(wy),
       settlementId,
       hp: 100,
       phase: Math.random() * 6.28,
     });
+    if (typeof world.onTerrainChange === "function") world.onTerrainChange();
+    return b;
   }
 
   function spawnHuman(wx, wy, role = "nomad", settlementId = null, countryId = null) {
@@ -529,23 +557,35 @@
   }
 
   function trySettlementBuild(s) {
-    // They decide to build anywhere dry and suitable around their settlement!
     const buildAt = (kind, costW = 0, costS = 0, costO = 0, nearCoast = false) => {
       if (s.wood < costW || s.stone < costS || s.ore < costO) return false;
       let spot = null;
       if (nearCoast) {
-        const cs = findCoastalSpotNear(s.x, s.y, s.radius + 45);
-        if (!cs) return false;
-        spot = { x: cs.x, y: cs.y };
-        if (kind === "dock" && world.boats.length < 18) {
-          world.boats.push({ id: world.nextId++, x: cs.waterX, y: cs.waterY, p: Math.random() * 6, dir: 1 });
+        for (let aTry = 0; aTry < 10; aTry++) {
+          const cs = findCoastalSpotNear(s.x, s.y, s.radius + 55);
+          if (cs && canPlaceBuilding(kind, cs.x, cs.y, 10)) {
+            spot = { x: cs.x, y: cs.y };
+            if (kind === "dock" && world.boats.length < 18) {
+              world.boats.push({ id: world.nextId++, x: cs.waterX, y: cs.waterY, p: Math.random() * 6, dir: 1 });
+            }
+            break;
+          }
         }
       } else {
-        for (let t = 0; t < 14; t++) {
-          const cand = findLandSpotNear(s.x, s.y, 18, s.radius * 0.85);
-          if (!cand) continue;
-          const crowd = world.entities.some((e) => e.cat === "building" && dist(e.x, e.y, cand.x, cand.y) < 24);
-          if (!crowd) { spot = cand; break; }
+        // Organized golden-angle rings around the village center (farms on outer ring!)
+        const minR = kind === "farm" ? 56 : 36;
+        const maxR = Math.max(minR + 30, s.radius * 0.95);
+        const existingCount = world.entities.filter((e) => e.cat === "building" && e.settlementId === s.id).length;
+        for (let t = 0; t < 28; t++) {
+          const ang = (existingCount * 2.39996) + t * 0.72;
+          const r = minR + ((t * 17) % Math.max(24, Math.floor(maxR - minR)));
+          const candX = s.x + Math.cos(ang) * r;
+          const candY = s.y + Math.sin(ang) * r;
+          if (isWaterAt(candX, candY)) continue;
+          if (canPlaceBuilding(kind, candX, candY, 12)) {
+            spot = { x: candX, y: candY };
+            break;
+          }
         }
       }
       if (!spot) return false;
@@ -1081,8 +1121,8 @@
   }
 
   global.TerraEngine = {
-    TILE, CHUNK_TILES, OCEAN_CELL, BIOME, BIOME_NAME, BIOME_COLORS, ERAS, SEASONS, POSSIBLE_LAWS,
-    world, hash2, sampleTerrain, isWaterTile, isWaterAt, getOceanLabel,
+    TILE, CHUNK_TILES, OCEAN_CELL, FOOTPRINT, BIOME, BIOME_NAME, BIOME_COLORS, ERAS, SEASONS, POSSIBLE_LAWS,
+    world, hash2, sampleTerrain, isWaterTile, isWaterAt, getOceanLabel, getFootprint, canPlaceBuilding,
     spawnFlora, spawnBuilding, spawnHuman, spawnAnimal, spawnBurst,
     foundCountry, foundSettlement, getCountry, getSettlement,
     initWorld, update, saveGame, loadGame, clearSave, applyOfflineProgress, logHistory,

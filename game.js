@@ -176,6 +176,16 @@
 
     const baseTx = cx * CT;
     const baseTy = cy * CT;
+    // Collect nearby buildings once per chunk for fast tree clearing
+    const nearbyBlds = [];
+    const cMinX = cx * CHUNK_PX - 48, cMaxX = (cx + 1) * CHUNK_PX + 48;
+    const cMinY = cy * CHUNK_PX - 48, cMaxY = (cy + 1) * CHUNK_PX + 48;
+    for (const e of W.entities) {
+      if (e.cat === "building" && e.x >= cMinX && e.x <= cMaxX && e.y >= cMinY && e.y <= cMaxY) {
+        nearbyBlds.push({ x: e.x, y: e.y, r: E.getFootprint(e.kind) + 12 });
+      }
+    }
+
     for (let ly = 0; ly < CT; ly++) {
       for (let lx = 0; lx < CT; lx++) {
         const tx = baseTx + lx;
@@ -184,7 +194,17 @@
         const h = E.hash2(tx, ty, W.seed + 19);
         const pal = E.BIOME_COLORS[t.biome];
         const col = pal[h < 0.34 ? 0 : h < 0.7 ? 1 : 2];
-        x.fillStyle = `rgb(${col[0]},${col[1]},${col[2]})`;
+        let rr = col[0], gg = col[1], bb = col[2];
+
+        // Subtle NW sunlit relief shading on hills, rock & snow peaks
+        if (!t.isWater && t.elev > 0.62) {
+          const nw = E.sampleTerrain(tx - 1, ty - 1).elev;
+          const ds = Math.max(-16, Math.min(16, Math.round((t.elev - nw) * 260)));
+          rr = Math.max(0, Math.min(255, rr + ds));
+          gg = Math.max(0, Math.min(255, gg + ds));
+          bb = Math.max(0, Math.min(255, bb + ds));
+        }
+        x.fillStyle = `rgb(${rr},${gg},${bb})`;
         x.fillRect(lx * TILE, ly * TILE, TILE, TILE);
 
         if (t.biome === E.BIOME.GRASS && h > 0.88) {
@@ -201,21 +221,30 @@
         }
 
         if (!t.isWater && t.biome !== E.BIOME.ROAD) {
-          const fh = E.hash2(tx * 3, ty * 7, W.seed + 51);
-          let sp = null;
-          if (t.biome === E.BIOME.FOREST && fh > 0.72) sp = fh > 0.92 ? sprites.maple : sprites.oak;
-          else if (t.biome === E.BIOME.JUNGLE && fh > 0.66) sp = sprites.jungle;
-          else if (t.biome === E.BIOME.TAIGA && fh > 0.74) sp = sprites.pine;
-          else if (t.biome === E.BIOME.GRASS && fh > 0.945) sp = fh > 0.985 ? sprites.berry : sprites.oak;
-          else if (t.biome === E.BIOME.SAVANNA && fh > 0.955) sp = sprites.oak;
-          else if (t.biome === E.BIOME.BEACH && fh > 0.935) sp = sprites.palm;
-          else if ((t.biome === E.BIOME.DESERT || t.biome === E.BIOME.MESA) && fh > 0.955) sp = sprites.cactus;
-          else if (t.biome === E.BIOME.ROCK && fh > 0.925) sp = fh > 0.96 ? sprites.ore_rock : sprites.boulder;
+          const wx = tx * TILE + TILE * 0.5;
+          const wy = ty * TILE + TILE * 0.5;
+          let blocked = false;
+          for (let i = 0; i < nearbyBlds.length; i++) {
+            const b = nearbyBlds[i];
+            if (Math.hypot(wx - b.x, wy - b.y) < b.r) { blocked = true; break; }
+          }
+          if (!blocked) {
+            const fh = E.hash2(tx * 3, ty * 7, W.seed + 51);
+            let sp = null;
+            if (t.biome === E.BIOME.FOREST && fh > 0.74) sp = fh > 0.92 ? sprites.maple : sprites.oak;
+            else if (t.biome === E.BIOME.JUNGLE && fh > 0.68) sp = sprites.jungle;
+            else if (t.biome === E.BIOME.TAIGA && fh > 0.76) sp = sprites.pine;
+            else if (t.biome === E.BIOME.GRASS && fh > 0.95) sp = fh > 0.985 ? sprites.berry : sprites.oak;
+            else if (t.biome === E.BIOME.SAVANNA && fh > 0.96) sp = sprites.oak;
+            else if (t.biome === E.BIOME.BEACH && fh > 0.94) sp = sprites.palm;
+            else if ((t.biome === E.BIOME.DESERT || t.biome === E.BIOME.MESA) && fh > 0.96) sp = sprites.cactus;
+            else if (t.biome === E.BIOME.ROCK && fh > 0.93) sp = fh > 0.965 ? sprites.ore_rock : sprites.boulder;
 
-          if (sp) {
-            x.fillStyle = "rgba(22,30,28,0.2)";
-            x.fillRect(lx * TILE + 4, ly * TILE + 12, 10, 3);
-            x.drawImage(sp, Math.round(lx * TILE + TILE / 2 - sp.width / 2), Math.round(ly * TILE + TILE - sp.height + 2));
+            if (sp) {
+              x.fillStyle = "rgba(22,30,28,0.2)";
+              x.fillRect(lx * TILE + 4, ly * TILE + 12, 10, 3);
+              x.drawImage(sp, Math.round(lx * TILE + TILE / 2 - sp.width / 2), Math.round(ly * TILE + TILE - sp.height + 2));
+            }
           }
         }
       }
@@ -739,6 +768,7 @@
       lastMacroKey = "";
     } else if (sub.kind === "build") {
       if (E.isWaterAt(wx, wy) && sub.id !== "dock") { showToast("Build on dry land"); return; }
+      if (!E.canPlaceBuilding(sub.id, wx, wy, 4)) { showToast("Too close to another building"); return; }
       const near = W.settlements.find((s) => Math.hypot(s.x - wx, s.y - wy) < 180);
       E.spawnBuilding(sub.id, wx, wy, near ? near.id : null);
       E.spawnBurst(wx, wy, "#e8c468", 10);
@@ -775,16 +805,25 @@
     }
   }
 
+  let wasPinching = false;
+
   canvas.addEventListener("pointerdown", (ev) => {
     initAudio();
     canvas.setPointerCapture(ev.pointerId);
     ptrs.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    moved = false;
-    dragging = true;
-    lastX = ev.clientX; lastY = ev.clientY;
-    if (ptrs.size === 2) {
+    if (ptrs.size === 1) {
+      moved = false;
+      wasPinching = false;
+      dragging = true;
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+    } else if (ptrs.size === 2) {
       const a = [...ptrs.values()];
       lastPinch = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+      lastX = (a[0].x + a[1].x) / 2;
+      lastY = (a[0].y + a[1].y) / 2;
+      wasPinching = true;
+      moved = true;
     }
   });
 
@@ -794,14 +833,35 @@
     if (ptrs.size === 2) {
       const a = [...ptrs.values()];
       const d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
-      const midX = (a[0].x + a[1].x) / 2, midY = (a[0].y + a[1].y) / 2;
-      if (lastPinch > 0) zoomTargetAt(midX, midY, d / lastPinch, true);
+      const midX = (a[0].x + a[1].x) / 2;
+      const midY = (a[0].y + a[1].y) / 2;
+      // Gentle clamped two-finger pinch zoom + pan around exact finger midpoint (ZERO jumps!)
+      if (lastPinch > 18 && d > 18) {
+        const rawFactor = d / lastPinch;
+        const factor = Math.max(0.78, Math.min(1.28, rawFactor));
+        const mdx = midX - lastX;
+        const mdy = midY - lastY;
+        targetCamX -= mdx / W.zoom;
+        targetCamY -= mdy / W.zoom;
+        W.camX = targetCamX;
+        W.camY = targetCamY;
+        zoomTargetAt(midX, midY, factor, true);
+      }
       lastPinch = d;
+      lastX = midX;
+      lastY = midY;
+      wasPinching = true;
       moved = true;
       return;
     }
-    if (!dragging) return;
-    const dx = ev.clientX - lastX, dy = ev.clientY - lastY;
+    if (!dragging || wasPinching) {
+      // Keep cursor anchor fresh after pinch release so 1-finger drag never jumps!
+      lastX = ev.clientX;
+      lastY = ev.clientY;
+      return;
+    }
+    const dx = ev.clientX - lastX;
+    const dy = ev.clientY - lastY;
     if (Math.hypot(dx, dy) > 3) moved = true;
     const isTerrainPaint = toolCat === "nature" && activeSub.nature.kind === "terrain";
     if (isTerrainPaint) {
@@ -813,22 +873,33 @@
       W.camX = targetCamX;
       W.camY = targetCamY;
     }
-    lastX = ev.clientX; lastY = ev.clientY;
+    lastX = ev.clientX;
+    lastY = ev.clientY;
   });
 
-  canvas.addEventListener("pointerup", (ev) => {
-    if (!moved && ptrs.size === 1) {
+  function endPointer(ev) {
+    if (!moved && !wasPinching && ptrs.size === 1) {
       const wp = screenToWorld(ev.clientX, ev.clientY);
       applyTool(wp.x, wp.y);
     }
     ptrs.delete(ev.pointerId);
-    if (ptrs.size === 0) { dragging = false; lastPinch = 0; }
-  });
-  canvas.addEventListener("pointercancel", (ev) => { ptrs.delete(ev.pointerId); dragging = false; });
+    lastPinch = 0;
+    if (ptrs.size === 1) {
+      const rem = [...ptrs.values()][0];
+      lastX = rem.x;
+      lastY = rem.y;
+    } else if (ptrs.size === 0) {
+      dragging = false;
+      wasPinching = false;
+    }
+  }
+  canvas.addEventListener("pointerup", endPointer);
+  canvas.addEventListener("pointercancel", endPointer);
 
   canvas.addEventListener("wheel", (ev) => {
     ev.preventDefault();
-    zoomTargetAt(ev.clientX, ev.clientY, ev.deltaY < 0 ? 1.24 : 1 / 1.24, false);
+    const factor = ev.deltaY < 0 ? 1.18 : 1 / 1.18;
+    zoomTargetAt(ev.clientX, ev.clientY, factor, false);
   }, { passive: false });
 
   // ---------------- UI Wiring ----------------

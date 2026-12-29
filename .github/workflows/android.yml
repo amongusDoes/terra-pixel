@@ -35,12 +35,79 @@ jobs:
           mkdir -p www
           cp index.html style.css sprites.js engine.js game.js www/
 
-      - name: Create Android project (landscape fullscreen)
+      - name: Create Android project (true edge-to-edge immersive landscape)
         run: |
           npx cap init "Terra Pixel" com.terrapixel.game --web-dir=www
-          node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f));c.server={androidScheme:'https',cleartext:true};c.android={backgroundColor:'#0f161e'};fs.writeFileSync(f,JSON.stringify(c,null,2))"
+          node -e "const fs=require('fs'),f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f));c.server={androidScheme:'https',cleartext:true};c.android={backgroundColor:'#111b24'};fs.writeFileSync(f,JSON.stringify(c,null,2))"
           npx cap add android
+          # Force sensorLandscape orientation
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity"\n            android:screenOrientation="sensorLandscape"/' android/app/src/main/AndroidManifest.xml
+          # Patch styles.xml for true edge-to-edge fullscreen into display cutouts
+          python3 - <<'PY'
+          p = "android/app/src/main/res/values/styles.xml"
+          txt = open(p).read()
+          inject = """
+                  <item name="android:windowFullscreen">true</item>
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                  <item name="android:windowTranslucentStatus">true</item>
+                  <item name="android:windowTranslucentNavigation">true</item>
+          """
+          if "windowLayoutInDisplayCutoutMode" not in txt:
+              txt = txt.replace("</style>", inject + "    </style>", 1)
+          open(p, "w").write(txt)
+          PY
+          # Patch MainActivity.java for sticky immersive fullscreen (hides status bar, clock, battery & nav bar)
+          cat <<'JAVA' > android/app/src/main/java/com/terrapixel/game/MainActivity.java
+          package com.terrapixel.game;
+
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  applyImmersiveFullscreen();
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      applyImmersiveFullscreen();
+                  }
+              }
+
+              private void applyImmersiveFullscreen() {
+                  WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }
+                  WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  if (controller != null) {
+                      controller.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      controller.hide(WindowInsetsCompat.Type.systemBars());
+                  }
+                  View decorView = getWindow().getDecorView();
+                  decorView.setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                  );
+              }
+          }
+          JAVA
           npx cap sync android
 
       - name: Version code (must rise so Android treats each build as an update)
@@ -77,12 +144,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: Terra Pixel 2.0 APK build ${{ github.run_number }}
+          name: Terra Pixel 2.2 APK build ${{ github.run_number }}
           body: |
             Download **TerraPixel.apk** below to install on your Android phone.
-            - **Full-screen landscape** (`sensorLandscape`)
-            - **Unlimited procedural Earth map** with Oceans, Continents, Countries, Regions, Cities & Villages
-            - **Smooth zoom** from Global Atlas (`0.06×`) to close-up humans & wildlife (`5.5×`)
-            - **Autonomous AI brains** starting from **zero (Stone Age)** through 6 real Earth eras with independent naming & laws
-            - **Persistent auto-save & background progression** (up to 24h catch-up)
+            - **True edge-to-edge sticky immersive landscape** (hides status bar, clock, battery, nav bar & extends into camera cutout)
+            - **Fixed pinch/zoom camera jump bug**
+            - **Proper building footprints & tree clearing** (zero overlapping structures)
+            - **Upgraded hand-pixeled humans, animals, trees & buildings** + topographic mountain shading
           files: TerraPixel.apk
