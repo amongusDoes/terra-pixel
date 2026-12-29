@@ -34,33 +34,33 @@
     "Taiga", "Tundra", "Mountains", "Snow Peaks", "Road",
   ];
 
-  // Crisp harmonious earthy palettes (3 tones per biome for pixel richness)
+  // Lush, harmonious Earth palette (3 tones per biome — rich greens, natural sands, slate peaks)
   const BIOME_COLORS = [
-    [[24, 62, 102], [28, 70, 112], [20, 54, 92]],       // DEEP
-    [[34, 88, 134], [38, 96, 144], [30, 80, 124]],      // OCEAN
-    [[54, 136, 166], [64, 148, 176], [46, 124, 154]],   // SHALLOW
-    [[212, 192, 142], [222, 204, 156], [198, 178, 128]],// BEACH
-    [[96, 148, 78], [108, 160, 86], [84, 136, 70]],     // GRASS
-    [[64, 116, 62], [74, 128, 70], [54, 104, 54]],      // FOREST
-    [[42, 98, 52], [52, 112, 60], [34, 86, 46]],        // JUNGLE
-    [[148, 158, 78], [160, 168, 86], [134, 144, 70]],   // SAVANNA
-    [[208, 178, 120], [218, 190, 132], [196, 166, 108]],// DESERT
-    [[168, 116, 80], [180, 128, 90], [150, 100, 68]],   // MESA
-    [[74, 112, 82], [84, 122, 92], [62, 100, 72]],      // TAIGA
-    [[146, 154, 140], [158, 166, 150], [132, 140, 128]],// TUNDRA
-    [[122, 126, 136], [140, 144, 152], [102, 106, 118]],// ROCK
-    [[224, 232, 240], [236, 242, 248], [202, 214, 228]],// SNOW
-    [[164, 158, 148], [174, 168, 158], [150, 144, 136]],// ROAD
+    [[22, 54, 90], [26, 62, 102], [18, 48, 82]],        // DEEP
+    [[30, 78, 122], [35, 86, 132], [26, 70, 112]],      // OCEAN
+    [[52, 128, 158], [60, 138, 168], [44, 116, 146]],   // SHALLOW
+    [[214, 196, 148], [224, 206, 160], [202, 184, 136]],// BEACH
+    [[96, 144, 74], [106, 154, 82], [86, 134, 66]],     // GRASS
+    [[58, 108, 56], [68, 118, 64], [48, 96, 48]],       // FOREST
+    [[38, 90, 48], [46, 102, 56], [32, 80, 42]],        // JUNGLE
+    [[148, 154, 82], [158, 164, 90], [136, 142, 74]],   // SAVANNA
+    [[206, 178, 124], [216, 188, 134], [194, 166, 112]],// DESERT
+    [[164, 116, 82], [176, 128, 92], [148, 102, 70]],   // MESA
+    [[68, 104, 76], [78, 114, 86], [58, 94, 66]],       // TAIGA
+    [[132, 144, 130], [144, 154, 140], [120, 132, 118]],// TUNDRA
+    [[116, 120, 128], [132, 136, 144], [98, 102, 112]], // ROCK
+    [[226, 232, 238], [236, 240, 245], [208, 218, 228]],// SNOW
+    [[162, 154, 142], [172, 164, 152], [148, 140, 130]],// ROAD
   ];
 
-  // Real Earth human progression eras (starts at ZERO: Stone Age!)
+  // Real Earth human progression eras (balanced pacing from Stone Age to Solar Age)
   const ERAS = [
     { id: 0, name: "Stone Age", need: 0, desc: "Nomads, foraging, hunting & fire" },
-    { id: 1, name: "Farming Age", need: 55, desc: "Agriculture, villages & herding" },
-    { id: 2, name: "Bronze & Iron", need: 150, desc: "Mining, timber huts & trade" },
-    { id: 3, name: "Kingdom Age", need: 290, desc: "Stone cities, castles & laws" },
-    { id: 4, name: "Industrial Age", need: 470, desc: "Factories, roads & steamships" },
-    { id: 5, name: "Solar Age", need: 690, desc: "Clean energy domes & global peace" },
+    { id: 1, name: "Farming Age", need: 140, desc: "Agriculture, villages & herding" },
+    { id: 2, name: "Bronze & Iron", need: 420, desc: "Mining, timber huts & trade" },
+    { id: 3, name: "Kingdom Age", need: 920, desc: "Stone cities, castles & laws" },
+    { id: 4, name: "Industrial Age", need: 1750, desc: "Factories, roads & steamships" },
+    { id: 5, name: "Solar Age", need: 3000, desc: "Clean energy domes & global peace" },
   ];
 
   const POSSIBLE_LAWS = [
@@ -70,8 +70,8 @@
   ];
 
   const COUNTRY_COLORS = [
-    "#e8b954", "#64b6d8", "#d97062", "#78c47a", "#b88cd9",
-    "#e89458", "#58c4ad", "#d98cb0", "#a6c864", "#7ca2e8",
+    "#e6be5a", "#5eb2d4", "#d66e60", "#76c078", "#b288d4",
+    "#e49056", "#54bda6", "#d488aa", "#a2c462", "#789ee4",
   ];
 
   const PERSON_NAMES = [
@@ -83,15 +83,15 @@
 
   const PLACE_PRE = [
     "Sun", "Oak", "River", "Stone", "Iron", "Green", "Dawn", "West", "East", "North",
-    "High", "Deep", "Bright", "Silver", "Gold", "Pine", "Clear", "Red", "Blue", "Mist",
+    "High", "Clear", "Bright", "Silver", "Gold", "Pine", "Red", "Blue", "Mist", "Wind",
     "Val", "Sol", "Kor", "Bel", "Mar", "Nor", "Tar", "Eld", "Aure", "Cal",
   ];
   const VILLAGE_SUF = ["bend", "ford", "haven", "vale", "brook", "wood", "field", "cove", "hill", "mead", "camp", "glen"];
   const CITY_SUF = ["burg", "hold", "port", "spire", "gate", "ton", "grad", "polis", "bridge", "wick"];
   const COUNTRY_SUF = ["ia", "land", "or", "um", "an", "ora", "via", "ia", "stan", "rea"];
   const REGION_SUF = ["Marches", "Reach", "Highlands", "Valley", "Coast", "Basin", "Plains", "Shire", "Province", "Delta"];
-  const OCEAN_PRE = ["Azure", "Boreal", "Coral", "Sapphire", "Emerald", "Silver", "Quiet", "Deep", "Tempest", "Golden"];
-  const OCEAN_SUF = ["Ocean", "Sea", "Deep", "Bay", "Expanse"];
+  const OCEAN_PRE = ["Azure", "Boreal", "Coral", "Sapphire", "Emerald", "Silver", "Calm", "Amber", "Tempest", "Nordic"];
+  const OCEAN_SUF = ["Ocean", "Sea", "Bay", "Gulf", "Expanse"];
 
   const ROLES = ["nomad", "gatherer", "hunter", "farmer", "builder", "scholar", "ruler"];
   const SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
@@ -206,9 +206,9 @@
     const riv = Math.abs(fbm(tx * 0.016, ty * 0.016, s + 97, 3) - 0.5);
     const isRiver = elev > 0.48 && elev < 0.78 && riv < 0.014;
 
-    // Gentle Earth latitude climate waves (equatorial jungles/deserts <-> polar tundra/snow)
-    const lat = Math.sin(ty * 0.009 + (fbm(tx * 0.01, ty * 0.01, s + 131, 2) - 0.5) * 1.4);
-    const temp = clamp(0.55 - Math.abs(lat) * 0.62 + (fbm(tx * 0.02, ty * 0.02, s + 71, 2) - 0.5) * 0.25 - Math.max(0, elev - 0.68) * 1.1, 0, 1);
+    // Gentle Earth latitude climate waves (lush green/forest belts, snow only on peaks & far poles)
+    const lat = Math.sin(ty * 0.0045 + (fbm(tx * 0.008, ty * 0.008, s + 131, 2) - 0.5) * 1.1);
+    const temp = clamp(0.76 - Math.abs(lat) * 0.58 + (fbm(tx * 0.02, ty * 0.02, s + 71, 2) - 0.5) * 0.22 - Math.max(0, elev - 0.72) * 1.25, 0, 1);
     const moist = clamp(fbm(tx * 0.018, ty * 0.018, s + 41, 3) + (isRiver ? 0.25 : 0), 0, 1);
 
     let b = BIOME.GRASS;
@@ -223,18 +223,18 @@
     } else if (elev < 0.49) {
       b = BIOME.SHALLOW;
     } else if (elev < 0.515) {
-      b = temp < 0.22 ? BIOME.TUNDRA : BIOME.BEACH;
-    } else if (elev > 0.87) {
+      b = temp < 0.16 ? BIOME.TUNDRA : BIOME.BEACH;
+    } else if (elev > 0.91) {
       b = BIOME.SNOW;
-    } else if (elev > 0.78) {
-      b = temp < 0.32 ? BIOME.SNOW : BIOME.ROCK;
+    } else if (elev > 0.80) {
+      b = temp < 0.26 ? BIOME.SNOW : BIOME.ROCK;
     } else {
-      if (temp < 0.22) b = BIOME.TUNDRA;
-      else if (temp < 0.38) b = moist > 0.48 ? BIOME.TAIGA : BIOME.TUNDRA;
-      else if (temp > 0.72 && moist < 0.42) b = detail > 0.64 ? BIOME.MESA : BIOME.DESERT;
-      else if (temp > 0.65 && moist > 0.62) b = BIOME.JUNGLE;
-      else if (temp > 0.6 && moist < 0.52) b = BIOME.SAVANNA;
-      else if (moist > 0.54) b = BIOME.FOREST;
+      if (temp < 0.15) b = BIOME.TUNDRA;
+      else if (temp < 0.30) b = moist > 0.44 ? BIOME.TAIGA : BIOME.TUNDRA;
+      else if (temp > 0.70 && moist < 0.40) b = detail > 0.64 ? BIOME.MESA : BIOME.DESERT;
+      else if (temp > 0.64 && moist > 0.60) b = BIOME.JUNGLE;
+      else if (temp > 0.60 && moist < 0.50) b = BIOME.SAVANNA;
+      else if (moist > 0.52) b = BIOME.FOREST;
       else b = BIOME.GRASS;
     }
 
@@ -249,23 +249,24 @@
     return isWaterTile(Math.floor(wx / TILE), Math.floor(wy / TILE));
   }
 
-  // Deterministic ocean names for macro sea cells (every 90 tiles)
+  // Deterministic ocean names spaced widely (every 220 tiles) so labels never crowd!
+  const OCEAN_CELL = 220;
   function getOceanLabel(cx, cy) {
     const k = `${cx},${cy}`;
-    if (world.oceans[k]) return world.oceans[k];
-    const tx = cx * 90 + 45, ty = cy * 90 + 45;
+    if (k in world.oceans) return world.oceans[k];
+    const tx = cx * OCEAN_CELL + Math.floor(OCEAN_CELL / 2);
+    const ty = cy * OCEAN_CELL + Math.floor(OCEAN_CELL / 2);
     let wCount = 0;
     for (let dy = -1; dy <= 1; dy++) {
       for (let dx = -1; dx <= 1; dx++) {
-        if (sampleTerrain(tx + dx * 18, ty + dy * 18).isWater) wCount++;
+        if (sampleTerrain(tx + dx * 36, ty + dy * 36).isWater) wCount++;
       }
     }
-    if (wCount >= 7) {
-      const name = genName(OCEAN_PRE, OCEAN_SUF, cx * 73856093 ^ cy * 19349663 ^ world.seed);
-      world.oceans[k] = name;
-      return name;
-    }
-    return null;
+    const name = wCount >= 7
+      ? genName(OCEAN_PRE, OCEAN_SUF, (cx * 73856093) ^ (cy * 19349663) ^ world.seed)
+      : null;
+    world.oceans[k] = name;
+    return name;
   }
 
   // ---------------- Entity Helpers ----------------
@@ -1045,7 +1046,7 @@
     }
 
     const mins = elapsed < 60 ? `${Math.round(elapsed)}s` : `${Math.floor(elapsed / 60)}m`;
-    toast(`⏳ Away ${mins}: ${world.settlements.length} settlements · +${totalBirths} people${totalEraUps ? ` · ${totalEraUps} era ups!` : ""}`, true);
+    toast(`Away ${mins}: ${world.settlements.length} settlements · +${totalBirths} people${totalEraUps ? ` · ${totalEraUps} era ups` : ""}`, true);
     saveGame();
   }
 
@@ -1080,7 +1081,7 @@
   }
 
   global.TerraEngine = {
-    TILE, CHUNK_TILES, BIOME, BIOME_NAME, BIOME_COLORS, ERAS, SEASONS, POSSIBLE_LAWS,
+    TILE, CHUNK_TILES, OCEAN_CELL, BIOME, BIOME_NAME, BIOME_COLORS, ERAS, SEASONS, POSSIBLE_LAWS,
     world, hash2, sampleTerrain, isWaterTile, isWaterAt, getOceanLabel,
     spawnFlora, spawnBuilding, spawnHuman, spawnAnimal, spawnBurst,
     foundCountry, foundSettlement, getCountry, getSettlement,
