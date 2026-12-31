@@ -28,7 +28,6 @@
   const btnPause = document.getElementById("btnPause");
   const icoPause = document.getElementById("icoPause");
   const icoPlay = document.getElementById("icoPlay");
-  const btnSpeed = document.getElementById("btnSpeed");
   const btnAtlas = document.getElementById("btnAtlas");
   const btnMore = document.getElementById("btnMore");
   const menuPop = document.getElementById("menuPop");
@@ -121,7 +120,6 @@
   let targetCamX = 0;
   let targetCamY = 0;
   let targetZoom = 1.45;
-  let lastSpeed = 1;
 
   // Screen rain/snow droplets & drifting cloud shadows
   const drops = Array.from({ length: 120 }, () => ({ x: Math.random(), y: Math.random(), s: 0.4 + Math.random() * 0.5 }));
@@ -207,17 +205,43 @@
         x.fillStyle = `rgb(${rr},${gg},${bb})`;
         x.fillRect(lx * TILE, ly * TILE, TILE, TILE);
 
-        if (t.biome === E.BIOME.GRASS && h > 0.88) {
-          x.fillStyle = "#528048"; x.fillRect(lx * TILE + 5, ly * TILE + 8, 2, 2);
-          if (h > 0.95) { x.fillStyle = "#f2eed8"; x.fillRect(lx * TILE + 9, ly * TILE + 5, 2, 2); }
-        } else if (t.biome === E.BIOME.DESERT && h > 0.89) {
-          x.fillStyle = "#b89658"; x.fillRect(lx * TILE + 3, ly * TILE + 10, 6, 1);
-        } else if (t.biome === E.BIOME.SHALLOW && h > 0.86) {
-          x.fillStyle = "rgba(218,242,248,0.4)"; x.fillRect(lx * TILE + 4, ly * TILE + 7, 5, 1);
-        } else if (t.biome === E.BIOME.BEACH && E.isWaterTile(tx, ty + 1)) {
-          x.fillStyle = "#e6f4f8"; x.fillRect(lx * TILE, ly * TILE + TILE - 2, TILE, 2);
-        } else if (t.biome === E.BIOME.ROCK && h > 0.78) {
-          x.fillStyle = "#626874"; x.fillRect(lx * TILE + 4, ly * TILE + 6, 4, 2);
+        if (t.biome === E.BIOME.GRASS) {
+          if (h > 0.72) { x.fillStyle = "#528246"; x.fillRect(lx * TILE + 3, ly * TILE + 10, 2, 2); x.fillRect(lx * TILE + 4, ly * TILE + 9, 1, 1); }
+          if (h > 0.88) { x.fillStyle = "#76a858"; x.fillRect(lx * TILE + 9, ly * TILE + 6, 3, 2); }
+          if (h > 0.94) {
+            const fc = h > 0.975 ? "#f4d86c" : h > 0.96 ? "#e8b4d8" : "#f4f0dc";
+            x.fillStyle = fc; x.fillRect(lx * TILE + 10, ly * TILE + 5, 2, 2);
+          }
+        } else if (t.biome === E.BIOME.FOREST || t.biome === E.BIOME.JUNGLE) {
+          if (h > 0.74) { x.fillStyle = "rgba(32,68,36,0.45)"; x.fillRect(lx * TILE + 2, ly * TILE + 4, 5, 4); }
+          if (h > 0.92) { x.fillStyle = "#c8584a"; x.fillRect(lx * TILE + 7, ly * TILE + 11, 2, 2); }
+        } else if (t.biome === E.BIOME.DESERT || t.biome === E.BIOME.MESA) {
+          if (h > 0.76) { x.fillStyle = "rgba(164,128,72,0.5)"; x.fillRect(lx * TILE + 2, ly * TILE + 9, 8, 1); }
+          if (h > 0.91) { x.fillStyle = "rgba(236,214,158,0.6)"; x.fillRect(lx * TILE + 5, ly * TILE + 8, 6, 1); }
+          if (h > 0.96) { x.fillStyle = "#98744e"; x.fillRect(lx * TILE + 11, ly * TILE + 12, 2, 2); }
+        } else if (t.biome === E.BIOME.SHALLOW) {
+          if (h > 0.80) { x.fillStyle = "rgba(222,246,252,0.38)"; x.fillRect(lx * TILE + 3, ly * TILE + 7, 5, 1); }
+          if (h < 0.14) { x.fillStyle = "rgba(36,96,124,0.32)"; x.fillRect(lx * TILE + 6, ly * TILE + 10, 4, 2); }
+        } else if (t.biome === E.BIOME.BEACH) {
+          if (E.isWaterTile(tx, ty + 1)) {
+            x.fillStyle = "#9c8862"; x.fillRect(lx * TILE, ly * TILE + TILE - 4, TILE, 2);
+            x.fillStyle = "#e8f6fa"; x.fillRect(lx * TILE, ly * TILE + TILE - 2, TILE, 2);
+          } else if (h > 0.86) {
+            x.fillStyle = "#c8b282"; x.fillRect(lx * TILE + 6, ly * TILE + 10, 3, 1);
+          }
+        } else if (t.biome === E.BIOME.ROCK) {
+          if (h > 0.68) { x.fillStyle = "#5c626e"; x.fillRect(lx * TILE + 3, ly * TILE + 6, 5, 2); }
+          if (h > 0.88) { x.fillStyle = "#c6cad2"; x.fillRect(lx * TILE + 8, ly * TILE + 4, 3, 2); }
+        } else if (t.biome === E.BIOME.SNOW) {
+          if (h > 0.82) { x.fillStyle = "#b8cbe0"; x.fillRect(lx * TILE + 3, ly * TILE + 8, 7, 2); }
+        } else if (t.biome === E.BIOME.ROAD) {
+          // Crisp cobblestone speckles
+          x.fillStyle = "#8a8276";
+          x.fillRect(lx * TILE + 3, ly * TILE + 4, 4, 3);
+          x.fillRect(lx * TILE + 9, ly * TILE + 9, 4, 3);
+          x.fillStyle = "#bab2a4";
+          x.fillRect(lx * TILE + 4, ly * TILE + 4, 2, 1);
+          x.fillRect(lx * TILE + 10, ly * TILE + 9, 2, 1);
         }
 
         if (!t.isWater && t.biome !== E.BIOME.ROAD) {
@@ -390,10 +414,22 @@
       const vMinY = W.camY - vh / 2 / W.zoom - pad;
       const vMaxY = W.camY + vh / 2 / W.zoom + pad;
 
+      const windAmp = W.weather === "storm" ? 2.4 : W.weather === "rain" ? 1.5 : 0.85;
+
+      // Animated boats with gentle bob, sail sway & wake ripples
       for (const bt of W.boats) {
         if (bt.x < vMinX || bt.x > vMaxX || bt.y < vMinY || bt.y > vMaxY) continue;
+        const bob = Math.sin(bt.p * 1.4) * 1.6;
+        const wakeA = 0.25 + (Math.sin(W.simTime * 3 + bt.p) + 1) * 0.14;
+        ctx.fillStyle = `rgba(220,246,252,${wakeA})`;
+        ctx.fillRect(Math.round(bt.x - 10), Math.round(bt.y + 4), 20, 1);
+        ctx.fillRect(Math.round(bt.x - 14), Math.round(bt.y + 6), 8, 1);
         const sp = sprites.boat;
-        ctx.drawImage(sp, Math.round(bt.x - sp.width / 2), Math.round(bt.y - sp.height / 2 + Math.sin(bt.p) * 1.4));
+        ctx.save();
+        ctx.translate(Math.round(bt.x), Math.round(bt.y + bob));
+        ctx.rotate(Math.sin(bt.p * 1.1) * 0.06);
+        ctx.drawImage(sp, -Math.round(sp.width / 2), -Math.round(sp.height / 2));
+        ctx.restore();
       }
 
       const vis = [];
@@ -409,33 +445,71 @@
         if (e.cat === "flora") {
           const sp = sprites[e.kind];
           if (!sp) continue;
-          ctx.fillStyle = "rgba(22,30,28,0.2)";
-          ctx.fillRect(Math.round(e.x - 5), Math.round(e.y - 1), 10, 3);
-          ctx.drawImage(sp, Math.round(e.x - sp.width / 2), Math.round(e.y - sp.height + 2));
+          const isTree = ["oak", "pine", "jungle", "maple", "palm"].includes(e.kind);
+          const sway = isTree ? Math.sin(W.simTime * 1.6 + e.phase) * windAmp : 0;
+          ctx.fillStyle = "rgba(22,30,28,0.22)";
+          ctx.fillRect(Math.round(e.x - 5 + sway * 0.35), Math.round(e.y - 1), 10, 3);
+          ctx.save();
+          ctx.translate(Math.round(e.x), Math.round(e.y + 2));
+          if (isTree) ctx.transform(1, 0, sway * 0.032, 1, 0, 0);
+          ctx.drawImage(sp, -Math.round(sp.width / 2), -sp.height);
+          ctx.restore();
         } else if (e.cat === "building") {
           const sp = sprites[e.kind];
           if (!sp) continue;
-          ctx.fillStyle = "rgba(22,28,28,0.24)";
+          ctx.fillStyle = "rgba(22,28,28,0.25)";
           ctx.beginPath(); ctx.ellipse(e.x, e.y + 1, sp.width * 0.42, 4, 0, 0, Math.PI * 2); ctx.fill();
           ctx.drawImage(sp, Math.round(e.x - sp.width / 2), Math.round(e.y - sp.height + 4));
 
+          // Animated Campfire flame flicker + rising embers
+          if (e.kind === "campfire") {
+            const flk = Math.sin(W.simTime * 14 + e.phase);
+            ctx.fillStyle = flk > 0 ? "#ffea8a" : "#f4a438";
+            ctx.fillRect(Math.round(e.x - 1), Math.round(e.y - 7 - Math.abs(flk) * 1.8), 2, 3);
+            if (Math.random() < 0.09) {
+              W.particles.push({
+                x: e.x + (Math.random() - 0.5) * 4, y: e.y - 7,
+                vx: (Math.random() - 0.5) * 10, vy: -18 - Math.random() * 10,
+                color: Math.random() < 0.5 ? "#ffb84c" : "#ffe680",
+                life: 0.65, maxLife: 0.65, size: 1, grav: -8,
+              });
+            }
+          }
+
+          // Animated Windmill rotating wooden sails
           if (e.kind === "windmill") {
             ctx.save();
             ctx.translate(e.x, e.y - 20);
-            ctx.rotate(W.simTime * 1.5 + e.phase);
+            ctx.rotate(W.simTime * 1.4 + e.phase);
             for (let k = 0; k < 4; k++) {
               ctx.rotate(Math.PI / 2);
-              ctx.fillStyle = "#523828"; ctx.fillRect(-1, 0, 2, 11);
-              ctx.fillStyle = "#f2ecda"; ctx.fillRect(1, 2, 3, 9);
+              ctx.fillStyle = "#4d3424"; ctx.fillRect(-1, 0, 2, 13);
+              ctx.fillStyle = "#f2ecda"; ctx.fillRect(1, 3, 3, 9);
             }
             ctx.restore();
           }
 
+          // Fluttering Castle banner flag
+          if (e.kind === "castle") {
+            const wave = Math.sin(W.simTime * 5 + e.phase) * 1.6;
+            ctx.fillStyle = "#df4a44";
+            ctx.fillRect(Math.round(e.x - 1), Math.round(e.y - 34), 4, 2);
+            ctx.fillRect(Math.round(e.x + 2), Math.round(e.y - 34 + wave * 0.5), 3, 2);
+          }
+
+          // Pulsing Lighthouse beacon glow (day & night)
+          if (e.kind === "lighthouse") {
+            const pulse = 0.55 + (Math.sin(W.simTime * 3 + e.phase) + 1) * 0.22;
+            ctx.fillStyle = `rgba(255,244,166,${pulse * 0.65})`;
+            ctx.beginPath(); ctx.arc(e.x, e.y - 26, 4 + pulse * 2, 0, Math.PI * 2); ctx.fill();
+          }
+
           if (night > 0.12) {
             if (["campfire", "house", "hut", "castle", "solar", "market"].includes(e.kind)) {
-              const rad = e.kind === "campfire" ? 28 : 22;
+              const flick = Math.sin(W.simTime * 9 + e.phase) * 2.5;
+              const rad = (e.kind === "campfire" ? 30 : 22) + (e.kind === "campfire" ? flick : 0);
               const g = ctx.createRadialGradient(e.x, e.y - 6, 1, e.x, e.y - 6, rad);
-              g.addColorStop(0, `rgba(255,212,110,${0.4 * night})`);
+              g.addColorStop(0, `rgba(255,212,110,${0.42 * night})`);
               g.addColorStop(1, "rgba(255,140,40,0)");
               ctx.fillStyle = g;
               ctx.beginPath(); ctx.arc(e.x, e.y - 6, rad, 0, Math.PI * 2); ctx.fill();
@@ -443,51 +517,84 @@
               ctx.save();
               ctx.translate(e.x, e.y - 26);
               ctx.rotate(W.simTime * 1.1);
-              const g = ctx.createLinearGradient(0, 0, 120, 0);
-              g.addColorStop(0, `rgba(255,244,166,${0.45 * night})`);
+              const g = ctx.createLinearGradient(0, 0, 125, 0);
+              g.addColorStop(0, `rgba(255,244,166,${0.48 * night})`);
               g.addColorStop(1, "rgba(255,244,166,0)");
               ctx.fillStyle = g;
-              ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(120, -18); ctx.lineTo(120, 18); ctx.closePath(); ctx.fill();
+              ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(125, -18); ctx.lineTo(125, 18); ctx.closePath(); ctx.fill();
               ctx.restore();
             }
           }
-          if ((e.kind === "campfire" || e.kind === "factory") && Math.random() < 0.08) {
-            W.particles.push({ x: e.x + (e.kind === "factory" ? -6 : 0), y: e.y - (e.kind === "factory" ? 26 : 8), vx: (Math.random() - 0.3) * 8, vy: -14, color: "rgba(216,220,226,0.5)", life: 1.0, maxLife: 1.0, size: 2, grav: -5 });
+          if ((e.kind === "campfire" || e.kind === "factory") && Math.random() < (e.kind === "factory" ? 0.12 : 0.06)) {
+            W.particles.push({
+              x: e.x + (e.kind === "factory" ? -8 : 0),
+              y: e.y - (e.kind === "factory" ? 27 : 10),
+              vx: 4 + Math.random() * 5, vy: -12 - Math.random() * 6,
+              color: e.kind === "factory" ? "rgba(182,188,198,0.52)" : "rgba(220,224,230,0.44)",
+              life: 1.25, maxLife: 1.25, size: e.kind === "factory" ? 3 : 2, grav: -4,
+            });
           }
         } else if (e.cat === "animal") {
           const sp = sprites[e.kind];
           if (!sp) continue;
+          const moving = Boolean(e.moving);
+          const breathe = moving ? 0 : Math.sin(W.simTime * 3.2 + e.id) * 0.04;
+          const hop = moving ? Math.abs(Math.sin(e.step)) * (e.kind === "rabbit" ? 3.2 : 1.5) : 0;
+          const tilt = moving ? Math.sin(e.step) * 0.08 : 0;
           ctx.fillStyle = "rgba(20,28,28,0.26)";
-          ctx.fillRect(Math.round(e.x - 4), Math.round(e.y - 1), 8, 2);
+          ctx.beginPath(); ctx.ellipse(e.x, e.y + 1, 5, 2, 0, 0, Math.PI * 2); ctx.fill();
           ctx.save();
-          ctx.translate(Math.round(e.x), Math.round(e.y));
+          ctx.translate(Math.round(e.x), Math.round(e.y + 2 - hop));
           if (e.dir < 0) ctx.scale(-1, 1);
-          const hop = e.kind === "rabbit" ? Math.abs(Math.sin(e.step)) * 2 : 0;
-          ctx.drawImage(sp, -Math.round(sp.width / 2), -sp.height + 2 - hop);
+          ctx.rotate(tilt);
+          ctx.scale(1 - breathe * 0.5, 1 + breathe);
+          ctx.drawImage(sp, -Math.round(sp.width / 2), -sp.height);
           ctx.restore();
         } else if (e.cat === "human") {
-          const frame = Math.floor(e.step) & 1;
+          const moving = Boolean(e.moving);
+          const frame = moving ? (Math.floor(e.step) & 1) : 0;
           const sp = sprites[`h_${e.role}_${frame}`] || sprites.h_nomad_0;
+          const bob = moving ? Math.abs(Math.sin(e.step)) * 1.4 : Math.sin(W.simTime * 2.8 + e.id) * 0.35;
+          const tilt = moving ? Math.sin(e.step) * 0.07 : 0;
           ctx.fillStyle = "rgba(20,28,28,0.28)";
-          ctx.fillRect(Math.round(e.x - 3), Math.round(e.y - 1), 6, 2);
+          ctx.beginPath(); ctx.ellipse(e.x, e.y + 1, 3.8, 1.8, 0, 0, Math.PI * 2); ctx.fill();
           ctx.save();
-          ctx.translate(Math.round(e.x), Math.round(e.y));
+          ctx.translate(Math.round(e.x), Math.round(e.y + 2 - bob));
           if (e.dir < 0) ctx.scale(-1, 1);
-          ctx.drawImage(sp, -Math.round(sp.width / 2), -sp.height + 2);
+          ctx.rotate(tilt);
+          ctx.drawImage(sp, -Math.round(sp.width / 2), -sp.height);
           ctx.restore();
+          // Tiny carried resource bundle dot when hauling back to village!
+          if (e.carry) {
+            ctx.fillStyle = e.carry.type === "food" ? "#e8c852" : e.carry.type === "wood" ? "#9c6c42" : "#a8b0bc";
+            ctx.fillRect(Math.round(e.x - 2), Math.round(e.y - 18 - bob), 4, 3);
+          }
+          // Subtle foot dust puff while walking
+          if (moving && Math.random() < 0.05) {
+            W.particles.push({ x: e.x, y: e.y + 1, vx: (Math.random() - 0.5) * 8, vy: -5, color: "rgba(218,210,186,0.45)", life: 0.35, maxLife: 0.35, size: 1, grav: 12 });
+          }
           if (selected && selected.id === e.id) {
             ctx.strokeStyle = "#e8c468";
             ctx.lineWidth = 1;
-            ctx.strokeRect(Math.round(e.x - 6), Math.round(e.y - 14), 12, 16);
+            ctx.strokeRect(Math.round(e.x - 6), Math.round(e.y - 15), 12, 17);
           }
         }
       }
 
+      // Birds with animated wing-flapping silhouette!
       for (const b of W.birds) {
         if (b.x < vMinX || b.x > vMaxX || b.y < vMinY || b.y > vMaxY) continue;
+        const flap = Math.sin(b.phase * 1.8);
+        const by = b.y - b.alt + flap * 2.2;
         ctx.fillStyle = "rgba(20,26,30,0.14)";
-        ctx.fillRect(b.x, b.y, 4, 2);
-        ctx.drawImage(sprites.bird, b.x - 5, b.y - b.alt + Math.sin(b.phase) * 2);
+        ctx.beginPath(); ctx.ellipse(b.x, b.y, 3.5, 1.4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#f2f5fa";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(b.x - 4, by - flap * 2.6);
+        ctx.lineTo(b.x, by + 0.6);
+        ctx.lineTo(b.x + 4, by - flap * 2.6);
+        ctx.stroke();
       }
 
       for (const m of W.meteors) {
@@ -633,8 +740,6 @@
     const paused = W.speed === 0;
     icoPause.hidden = paused;
     icoPlay.hidden = !paused;
-    btnSpeed.textContent = paused ? "1x" : `${W.speed}x`;
-    btnSpeed.classList.toggle("active", W.speed > 1);
   }
 
   function updateHUD() {
@@ -934,16 +1039,7 @@
   });
 
   btnPause.addEventListener("click", () => {
-    if (W.speed > 0) { lastSpeed = W.speed; W.speed = 0; }
-    else { W.speed = lastSpeed || 1; }
-    syncSpeedUI();
-  });
-
-  btnSpeed.addEventListener("click", () => {
-    const order = [1, 2, 4];
-    const next = order[(order.indexOf(W.speed) + 1) % order.length];
-    W.speed = next;
-    lastSpeed = next;
+    W.speed = W.speed > 0 ? 0 : 1;
     syncSpeedUI();
   });
 

@@ -53,14 +53,14 @@
     [[162, 154, 142], [172, 164, 152], [148, 140, 130]],// ROAD
   ];
 
-  // Real Earth human progression eras (balanced pacing from Stone Age to Solar Age)
+  // Real Earth human progression eras (natural slow pacing from Stone Age to Solar Age)
   const ERAS = [
     { id: 0, name: "Stone Age", need: 0, desc: "Nomads, foraging, hunting & fire" },
-    { id: 1, name: "Farming Age", need: 140, desc: "Agriculture, villages & herding" },
-    { id: 2, name: "Bronze & Iron", need: 420, desc: "Mining, timber huts & trade" },
-    { id: 3, name: "Kingdom Age", need: 920, desc: "Stone cities, castles & laws" },
-    { id: 4, name: "Industrial Age", need: 1750, desc: "Factories, roads & steamships" },
-    { id: 5, name: "Solar Age", need: 3000, desc: "Clean energy domes & global peace" },
+    { id: 1, name: "Farming Age", need: 650, desc: "Agriculture, villages & herding" },
+    { id: 2, name: "Bronze & Iron", need: 2200, desc: "Mining, timber huts & trade" },
+    { id: 3, name: "Kingdom Age", need: 5500, desc: "Stone cities, castles & laws" },
+    { id: 4, name: "Industrial Age", need: 11500, desc: "Factories, roads & steamships" },
+    { id: 5, name: "Solar Age", need: 22000, desc: "Clean energy domes & global peace" },
   ];
 
   const POSSIBLE_LAWS = [
@@ -591,7 +591,7 @@
       if (!spot) return false;
       s.wood -= costW; s.stone -= costS; s.ore -= costO;
       spawnBuilding(kind, spot.x, spot.y, s.id);
-      s.progress += 18 + (costS + costO) * 1.5;
+      s.progress += 6 + (costS + costO) * 0.4;
       spawnBurst(spot.x, spot.y, "#e8c468", 8, 24);
       advanceSettlementEra(s);
       return true;
@@ -725,6 +725,7 @@
     const dy = h.ty - h.y;
     const d = Math.hypot(dx, dy);
     if (d > 4) {
+      h.moving = true;
       h.step += dt * 7;
       const nx = h.x + (dx / d) * h.speed * dt;
       const ny = h.y + (dy / d) * h.speed * dt;
@@ -740,6 +741,7 @@
       if (Math.abs(dx) > 0.2) h.dir = dx >= 0 ? 1 : -1;
       return;
     }
+    h.moving = false;
 
     // Arrived at target — execute action
     h.taskTimer -= dt;
@@ -748,7 +750,7 @@
     const mySet = h.settlementId ? getSettlement(h.settlementId) : null;
     if (h.carry && mySet) {
       mySet[h.carry.type] = (mySet[h.carry.type] || 0) + h.carry.amt;
-      mySet.progress += h.carry.amt * 0.85;
+      mySet.progress += h.carry.amt * 0.22;
       if (h.carry.type === "food") h.hunger = Math.min(100, h.hunger + 38);
       h.carry = null;
       advanceSettlementEra(mySet);
@@ -765,7 +767,7 @@
           if (o.hp <= 0) {
             o.dead = true;
             h.hunger = Math.min(100, h.hunger + 32);
-            if (mySet) { mySet.food += 18; mySet.progress += 14; }
+            if (mySet) { mySet.food += 18; mySet.progress += 4; }
             spawnBurst(o.x, o.y, "#e88a68", 6);
           }
           h.tx = o.x; h.ty = o.y; h.taskTimer = 1.0;
@@ -876,58 +878,62 @@
     const dx = a.tx - a.x, dy = a.ty - a.y;
     const d = Math.hypot(dx, dy);
     if (d > 3) {
+      a.moving = true;
       a.step += dt * (a.kind === "rabbit" ? 10 : 6);
       const nx = a.x + (dx / d) * a.speed * dt;
       const ny = a.y + (dy / d) * a.speed * dt;
       if (!isWaterAt(nx, ny)) { a.x = nx; a.y = ny; }
       else a.wait = 0;
       if (Math.abs(dx) > 0.2) a.dir = dx >= 0 ? 1 : -1;
-    } else if (a.wait <= 0) {
-      a.wait = rand(1.6, 4.5);
-      const sp = findLandSpotNear(a.x, a.y, 18, 95);
-      if (sp) { a.tx = sp.x; a.ty = sp.y; }
+    } else {
+      a.moving = false;
+      if (a.wait <= 0) {
+        a.wait = rand(2.2, 5.5);
+        const sp = findLandSpotNear(a.x, a.y, 18, 95);
+        if (sp) { a.tx = sp.x; a.ty = sp.y; }
+      }
     }
   }
 
   // ---------------- Simulation Tick ----------------
   function update(rawDt) {
     const dt = Math.min(rawDt, 0.05);
-    const sdt = dt * world.speed;
+    const sdt = dt * (world.speed > 0 ? 1 : 0);
     world.shake = Math.max(0, world.shake - dt * 18);
     world.lightningFlash = Math.max(0, world.lightningFlash - dt * 3);
 
     if (sdt > 0) {
       world.simTime += sdt;
-      if (world.dayCycle) world.tod = (world.tod + sdt * 0.01) % 1;
+      if (world.dayCycle) world.tod = (world.tod + sdt * 0.0045) % 1;
       world.dayTime += sdt;
-      if (world.dayTime >= 40) {
-        world.dayTime -= 40;
+      if (world.dayTime >= 90) {
+        world.dayTime -= 90;
         world.season = (world.season + 1) % 4;
         if (world.season === 0) world.year++;
       }
 
-      // Settlement growth, building & expansion
+      // Settlement growth, building & expansion (natural slow pacing)
       for (const s of world.settlements) {
         s.birthTimer -= sdt;
         if (s.birthTimer <= 0) {
-          s.birthTimer = rand(22, 34);
+          s.birthTimer = rand(48, 72);
           const pop = world.entities.filter((e) => e.cat === "human" && e.settlementId === s.id).length;
-          if (pop < 16 && s.food >= 14) {
+          if (pop < 16 && s.food >= 16) {
             s.food -= 8;
             const role = s.era === 0 ? "gatherer" : pick(["gatherer", "farmer", "hunter", "builder"]);
             spawnHuman(s.x + rand(-18, 18), s.y + rand(-12, 16), role, s.id, s.countryId);
-            s.progress += 10;
+            s.progress += 3;
             advanceSettlementEra(s);
           }
         }
         s.buildTimer -= sdt;
         if (s.buildTimer <= 0) {
-          s.buildTimer = rand(8, 14);
+          s.buildTimer = rand(28, 45);
           trySettlementBuild(s);
         }
         s.expandTimer -= sdt;
         if (s.expandTimer <= 0) {
-          s.expandTimer = rand(55, 85);
+          s.expandTimer = rand(160, 240);
           trySettlementExpand(s);
         }
       }
@@ -1043,20 +1049,20 @@
   function applyOfflineProgress(rawSec) {
     if (world.speed === 0) return;
     const elapsed = clamp(rawSec, 0, MAX_OFFLINE_SEC);
-    if (elapsed < 5) return;
+    if (elapsed < 10) return;
 
-    const effSec = elapsed * clamp(world.speed, 1, 2);
+    const effSec = elapsed; // always natural 1x
     world.simTime += effSec;
-    if (world.dayCycle) world.tod = (world.tod + effSec * 0.01) % 1;
+    if (world.dayCycle) world.tod = (world.tod + effSec * 0.0045) % 1;
     world.dayTime += effSec;
-    while (world.dayTime >= 40) {
-      world.dayTime -= 40;
+    while (world.dayTime >= 90) {
+      world.dayTime -= 90;
       world.season = (world.season + 1) % 4;
       if (world.season === 0) world.year++;
     }
 
-    // If still wandering nomads with no settlement, found the first camp!
-    if (world.settlements.length === 0) {
+    // If still wandering nomads with no settlement, found the first camp only after 45s+
+    if (world.settlements.length === 0 && effSec >= 45) {
       const firstH = world.entities.find((e) => e.cat === "human");
       if (firstH) foundSettlement(firstH, firstH.x, firstH.y);
     }
@@ -1066,23 +1072,23 @@
     for (const s of world.settlements) {
       const startEra = s.era;
       const members = world.entities.filter((e) => e.cat === "human" && e.settlementId === s.id);
-      const cycles = effSec / 10;
-      s.wood += Math.round(cycles * Math.max(1, members.length * 0.6));
-      s.food += Math.round(cycles * Math.max(1, members.length * 0.7));
-      s.stone += Math.round(cycles * Math.max(0.5, members.length * 0.35));
-      if (s.era >= 2) s.ore += Math.round(cycles * 0.5);
-      s.progress += cycles * (2.5 + members.length * 0.8);
+      const cycles = effSec / 28;
+      s.wood += Math.round(cycles * Math.max(1, members.length * 0.45));
+      s.food += Math.round(cycles * Math.max(1, members.length * 0.55));
+      s.stone += Math.round(cycles * Math.max(0.4, members.length * 0.25));
+      if (s.era >= 2) s.ore += Math.round(cycles * 0.35);
+      s.progress += cycles * (0.4 + members.length * 0.15);
       advanceSettlementEra(s);
       if (s.era > startEra) totalEraUps++;
 
-      const newPop = Math.min(Math.max(0, 16 - members.length), Math.floor(effSec / 65));
+      const newPop = Math.min(Math.max(0, 16 - members.length), Math.floor(effSec / 180));
       for (let i = 0; i < newPop; i++) {
         spawnHuman(s.x + rand(-18, 18), s.y + rand(-14, 16), pick(ROLES.slice(1, 5)), s.id, s.countryId);
         totalBirths++;
       }
-      const builds = Math.min(5, Math.floor(effSec / 30));
+      const builds = Math.min(4, Math.floor(effSec / 120));
       for (let i = 0; i < builds; i++) trySettlementBuild(s);
-      if (effSec > 90) trySettlementExpand(s);
+      if (effSec > 300) trySettlementExpand(s);
     }
 
     const mins = elapsed < 60 ? `${Math.round(elapsed)}s` : `${Math.floor(elapsed / 60)}m`;
@@ -1098,7 +1104,7 @@
       const d = JSON.parse(raw);
       if (!d || d.v !== 2 || !Array.isArray(d.entities)) return false;
       Object.assign(world, {
-        seed: d.seed, speed: d.speed ?? 1, dayCycle: d.dayCycle ?? true,
+        seed: d.seed, speed: d.speed === 0 ? 0 : 1, dayCycle: d.dayCycle ?? true,
         tod: d.tod ?? 0.34, year: d.year || 1, season: d.season || 0,
         dayTime: d.dayTime || 0, weather: d.weather || "clear",
         simTime: d.simTime || 0, nextId: d.nextId || 100,
@@ -1108,7 +1114,7 @@
         boats: d.boats || [], birds: d.birds || [], history: d.history || [],
       });
       const elapsed = (Date.now() - (d.savedAt || Date.now())) / 1000;
-      if (elapsed >= 5) applyOfflineProgress(elapsed);
+      if (elapsed >= 10) applyOfflineProgress(elapsed);
       world.lastActiveAt = Date.now();
       return true;
     } catch (_) {
